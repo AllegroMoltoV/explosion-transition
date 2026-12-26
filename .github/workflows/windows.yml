@@ -1,0 +1,89 @@
+name: Windows
+on:
+  pull_request:
+  push:
+    branches: [main]
+    tags: ['[0-9]+.[0-9]+.[0-9]+']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: windows-2022
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Build and stage
+        run: |
+          cmake -S . -B build -G "Visual Studio 17 2022" -A x64 -DFETCH_OBS_SDK=ON
+          if ($LASTEXITCODE) {exit $LASTEXITCODE}
+          cmake --build build --config Release
+          if ($LASTEXITCODE) {exit $LASTEXITCODE}
+          cmake --install build --config Release --prefix dist/plugins
+      - name: Install isolated OBS
+        run: |
+          Invoke-WebRequest 'https://github.com/obsproject/obs-studio/releases/download/33.0.1/OBS-Studio-33.0.1-Windows-x64.zip' -OutFile build/obs.zip
+          if ((Get-FileHash build/obs.zip).Hash -ne '0d9436451c2d772b33428e3fdae9776f071895c335de17283176306fb72651d3') {throw 'Unexpected OBS archive'}
+          Expand-Archive build/obs.zip build/portable
+          Copy-Item dist/plugins build/portable/plugins -Recurse
+          Set-Content build/portable/portable_mode.txt test
+          python -m venv .venv
+          .venv/Scripts/python.exe -m pip install numpy opencv-python-headless imageio-ffmpeg
+          if ($LASTEXITCODE) {exit $LASTEXITCODE}
+          $ffmpeg = .venv/Scripts/python.exe -c "import imageio_ffmpeg;print(imageio_ffmpeg.get_ffmpeg_exe())"
+          Copy-Item -LiteralPath $ffmpeg -Destination build/ffmpeg.exe
+      - name: Integration tests
+        run: |
+          $root = (Resolve-Path build/portable).Path
+          $env:PATH = "$root/bin/64bit;$PWD/build;$env:PATH"
+          $dll = "$root/plugins/explosion-transition/explosion-transition.dll"
+          $gpu = "$root/bin/64bit/libobs-d3d11.dll"
+          ./build/Release/integration-test.exe $dll "$root/plugins/explosion-transition/data" $gpu "$root/data/libobs"
+          if ($LASTEXITCODE) {exit $LASTEXITCODE}
+          ./build/Release/integration-test.exe $dll "$root/data/libobs" $gpu "$root/data/libobs" missing
+          if ($LASTEXITCODE) {exit $LASTEXITCODE}
+          .venv/Scripts/python.exe tests/prepare.py $root 1280 720 30
+          if ($LASTEXITCODE) {exit $LASTEXITCODE}
+          $obs = Start-Process "$root/bin/64bit/obs64.exe" -WorkingDirectory "$root/bin/64bit" -WindowStyle Hidden -ArgumentList '--portable','--disable-updater','--profile','ExplosionTest','--collection','ExplosionTest' -PassThru
+          try {
+            $limit = (Get-Date).AddSeconds(90)
+            do {
+              Start-Sleep -Seconds 2
+              if ($obs.HasExited -or (Get-Date) -gt $limit) {throw 'Recording failed'}
+            } until (Select-String -Path "$root/config/obs-studio/logs/*.txt" -Pattern '==== Recording Stop' -Quiet -ErrorAction SilentlyContinue)
+            .venv/Scripts/python.exe tests/check.py $root 30
+            if ($LASTEXITCODE) {throw 'Invalid recording'}
+          } finally {
+            if (!$obs.HasExited) {
+              .venv/Scripts/python.exe tests/close.py $obs.Id $root
+              if (!$obs.WaitForExit(20000)) {throw 'OBS did not close'}
+            }
+          }
+      - name: Package
+        run: |
+          Compress-Archive -Path dist/plugins/explosion-transition -DestinationPath build/explosion-transition-windows-x64.zip
+          if ($LASTEXITCODE) {exit $LASTEXITCODE}
+          python -m zipfile -t build/explosion-transition-windows-x64.zip
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: windows-x64
+          path: build/explosion-transition-windows-x64.zip
+          if-no-files-found: error
+  attest:
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/')
+    needs: test
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: windows-x64
+      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8
+        with:
+          subject-path: explosion-transition-windows-x64.zip

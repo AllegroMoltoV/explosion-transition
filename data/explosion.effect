@@ -1,0 +1,42 @@
+uniform float4x4 ViewProj;
+uniform texture2d sceneTex;
+uniform texture2d fireTex;
+uniform float2 cropScale;
+uniform float2 offsetUV;
+uniform bool bypass;
+
+sampler_state linearSampler {
+    Filter = Linear;
+    AddressU = Clamp;
+    AddressV = Clamp;
+};
+
+struct VertData {
+    float2 uv : TEXCOORD0;
+    float4 pos : POSITION;
+};
+
+VertData VSDefault(VertData v_in)
+{
+    VertData result;
+    result.uv = v_in.uv;
+    result.pos = mul(float4(v_in.pos.xyz, 1.0), ViewProj);
+    return result;
+}
+
+float4 PSExplosion(VertData f_in) : TARGET
+{
+    float2 uv = 1.0 - abs(1.0 - abs(f_in.uv - offsetUV));
+    float4 base = sceneTex.Sample(linearSampler, uv);
+    float4 fire = fireTex.Sample(linearSampler, (f_in.uv - 0.5) * cropScale + 0.5);
+    if (bypass)
+        return base;
+    return float4(saturate(base.rgb * fire.a + fire.rgb), 1.0 - (1.0 - base.a) * fire.a);
+}
+
+technique Draw {
+    pass {
+        vertex_shader = VSDefault(v_in);
+        pixel_shader = PSExplosion(f_in);
+    }
+}
