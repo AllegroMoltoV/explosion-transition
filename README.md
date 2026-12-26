@@ -1,5 +1,7 @@
 # 爆発オチトランジション / Explosion Transition
 
+[![a11v lab](https://a11v.dev/badge.svg)](https://a11v.dev/explosion-transition)
+
 OBS Studio でシーンを切り替えると、画面中央の爆発が映像全体を覆い、次のシーンが浮かび上がります。演出は爆発音を含めて 3 秒固定です。音割れを演出した効果音が鳴るため、初回は小さな音量で試してください。
 
 ![OBSでアバターが爆炎に包まれ、桜の背景に切り替わる様子](.soko-kun/image.gif)
@@ -51,3 +53,11 @@ Explosion Transition covers the screen with a fireball and fades into the next s
 ## 変更履歴
 
 - 1.0.0 初版。画面揺れ、爆発音の音量とモニタリングを設定できます。
+
+---
+
+<img src="https://raw.githubusercontent.com/AllegroMoltoV/a11v-dev/main/site/assets/logo-on-light.svg#gh-light-mode-only" alt="a11v lab" width="120"><img src="https://raw.githubusercontent.com/AllegroMoltoV/a11v-dev/main/site/assets/logo-on-dark.svg#gh-dark-mode-only" alt="a11v lab" width="120">
+
+by [a11v lab](https://a11v.dev/explosion-transition).
+
+a11v lab のロゴは、このリポジトリのライセンスの対象外です。 / The a11v lab logo is not covered by this repository's license.
