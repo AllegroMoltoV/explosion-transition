@@ -2,9 +2,11 @@
 
 OBS Studio でシーンを切り替えると、画面中央の爆発が映像全体を覆い、次のシーンが浮かび上がります。演出は爆発音を含めて 3 秒固定です。音割れを演出した効果音が鳴るため、初回は小さな音量で試してください。
 
-[配信プラグイン倉庫くん](https://soko-kun.a11v.dev/plugins/allegromoltov/explosion-transition) / [Plugin Soko-kun](https://soko-kun.a11v.dev/plugins/allegromoltov/explosion-transition?lang=en)
-
 ![OBSでアバターが爆炎に包まれ、桜の背景に切り替わる様子](.soko-kun/image.gif)
+
+[アバターが爆発音とともに消え、桜の背景に切り替わる様子を YouTube で見る](https://youtu.be/EvB2Nemkbg8)
+
+[配信プラグイン倉庫くん](https://soko-kun.a11v.dev/plugins/allegromoltov/explosion-transition) / [Plugin Soko-kun](https://soko-kun.a11v.dev/plugins/allegromoltov/explosion-transition?lang=en)
 
 ## Windows 版の導入
 
